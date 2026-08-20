@@ -53,6 +53,11 @@ func (s *Service) Forecast(ctx context.Context, facilityID int64, baseYear, hori
 	}
 	baseEmission := er.TotalCO2e
 	baseAllowance := emission.Allocation(f, baseYear)
+	if observed, err := store.ForecastAvailableAllowance(ctx, s.st.DB(), facilityID, baseYear); err != nil {
+		return nil, err
+	} else if observed > 0 {
+		baseAllowance = observed
+	}
 	points := make([]domain.ForecastPoint, 0, horizon+1)
 	var cumulative int64
 	recommendation := "on_track"

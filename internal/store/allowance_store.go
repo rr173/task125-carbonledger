@@ -83,6 +83,13 @@ WHERE facility_id = ? AND year = ? AND status = ?`, facilityID, year, string(dom
 	return sum.Int64, nil
 }
 
+// ForecastAvailableAllowance returns the live allowance position for a
+// facility/year, including allocation, bank, borrow and trade tranches that
+// are still available to cover emissions.
+func ForecastAvailableAllowance(ctx context.Context, q DBTX, facilityID int64, year int) (int64, error) {
+	return SumAvailableAllowance(ctx, q, facilityID, year)
+}
+
 // SumAllowanceByOriginStatus returns the total quantity for a facility/year/origin/status.
 func SumAllowanceByOriginStatus(ctx context.Context, q DBTX, facilityID int64, year int, origin domain.AllowanceOrigin, status domain.AllowanceStatus) (int64, error) {
 	var sum sql.NullInt64
