@@ -8,6 +8,12 @@ import (
 	"task125-carbonledger/internal/domain"
 )
 
+const (
+	RetirementReconcile = "reconcile"
+	RetirementBank      = "bank"
+	RetirementTrade     = "trade"
+)
+
 // CreateAllowance inserts an allowance record.
 func CreateAllowanceTx(ctx context.Context, q DBTX, a *domain.Allowance) (int64, error) {
 	res, err := q.ExecContext(ctx, `
@@ -117,6 +123,14 @@ UPDATE allowances SET status = ? WHERE id = ? AND status = ? RETURNING quantity`
 // RetireAvailableUpTo retires available allowance records for a facility/year
 // oldest-first until `need` is satisfied. Returns the total retired quantity.
 func RetireAvailableUpTo(ctx context.Context, q DBTX, facilityID int64, year int, need int64) (int64, error) {
+	return RetireAvailableUpToWithReason(ctx, q, facilityID, year, need, RetirementReconcile)
+}
+
+// RetireAvailableUpToWithReason retires available allowance records oldest
+// first and records why each retired row was consumed. The reason is persisted
+// separately because an allocation row may be retired by a trade before the
+// compliance reconciliation later retires another portion of the same tranche.
+func RetireAvailableUpToWithReason(ctx context.Context, q DBTX, facilityID int64, year int, need int64, reason string) (int64, error) {
 	if need <= 0 {
 		return 0, nil
 	}
@@ -154,6 +168,11 @@ WHERE facility_id = ? AND year = ? AND status = ? ORDER BY id`, facilityID, year
 				string(domain.AllowRetired), r.id, string(domain.AllowAvailable)); err != nil {
 				return retired, fmt.Errorf("retire allowance id %d: %w", r.id, err)
 			}
+			if _, err := q.ExecContext(ctx, `
+INSERT OR REPLACE INTO allowance_retirements(allowance_id, reason, quantity, created_at)
+VALUES(?,?,?,?)`, r.id, reason, r.qty, nowStamp()); err != nil {
+				return retired, fmt.Errorf("record retirement id %d: %w", r.id, err)
+			}
 			retired += r.qty
 			continue
 		}
@@ -163,10 +182,20 @@ WHERE facility_id = ? AND year = ? AND status = ? ORDER BY id`, facilityID, year
 			remaining, r.id, string(domain.AllowAvailable)); err != nil {
 			return retired, fmt.Errorf("reduce allowance id %d: %w", r.id, err)
 		}
-		if _, err := q.ExecContext(ctx, `
+		res, err := q.ExecContext(ctx, `
 INSERT INTO allowances(facility_id, year, origin, quantity, status, created_at)
 SELECT facility_id, year, origin, ?, ?, created_at FROM allowances WHERE id = ?`,
-			remaining, string(domain.AllowRetired), r.id); err != nil {
+			remaining, string(domain.AllowRetired), r.id)
+		if err != nil {
+			return retired, fmt.Errorf("record partial retirement id %d: %w", r.id, err)
+		}
+		retiredID, err := res.LastInsertId()
+		if err != nil {
+			return retired, fmt.Errorf("identify partial retirement id %d: %w", r.id, err)
+		}
+		if _, err := q.ExecContext(ctx, `
+INSERT OR REPLACE INTO allowance_retirements(allowance_id, reason, quantity, created_at)
+VALUES(?,?,?,?)`, retiredID, reason, remaining, nowStamp()); err != nil {
 			return retired, fmt.Errorf("record partial retirement id %d: %w", r.id, err)
 		}
 		retired += remaining
@@ -189,13 +218,34 @@ func SetAllowanceStatusTx(ctx context.Context, q DBTX, id int64, status domain.A
 // those rows lets the year be reconciled exactly once after new activity or
 // offset data is applied.
 func RestoreRetiredAllocationsTx(ctx context.Context, q DBTX, facilityID int64, year int) error {
-	_, err := q.ExecContext(ctx, `
-UPDATE allowances SET status = ?
-WHERE facility_id = ? AND year = ? AND origin = ? AND status = ?`,
-		string(domain.AllowAvailable), facilityID, year,
-		string(domain.OriginAllocation), string(domain.AllowRetired))
+	rs, err := q.QueryContext(ctx, `
+SELECT a.id
+FROM allowances a
+JOIN allowance_retirements r ON r.allowance_id = a.id
+WHERE a.facility_id = ? AND a.year = ? AND a.origin = ?
+  AND a.status = ? AND r.reason = ?
+ORDER BY a.id`, facilityID, year, string(domain.OriginAllocation),
+		string(domain.AllowRetired), RetirementReconcile)
 	if err != nil {
-		return fmt.Errorf("restore retired allocations: %w", err)
+		return fmt.Errorf("list reconciliation retirements: %w", err)
+	}
+	defer rs.Close()
+	var ids []int64
+	for rs.Next() {
+		var id int64
+		if err := rs.Scan(&id); err != nil {
+			return fmt.Errorf("scan reconciliation retirement: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rs.Err(); err != nil {
+		return fmt.Errorf("read reconciliation retirements: %w", err)
+	}
+	for _, id := range ids {
+		if _, err := q.ExecContext(ctx, `UPDATE allowances SET status = ? WHERE id = ? AND status = ?`,
+			string(domain.AllowAvailable), id, string(domain.AllowRetired)); err != nil {
+			return fmt.Errorf("restore reconciliation retirement %d: %w", id, err)
+		}
 	}
 	return nil
 }

@@ -79,6 +79,17 @@ CREATE TABLE IF NOT EXISTS allowances (
 CREATE INDEX IF NOT EXISTS idx_allowances_fac_year_status ON allowances(facility_id, year, status);
 CREATE INDEX IF NOT EXISTS idx_allowances_fac_origin ON allowances(facility_id, origin);
 
+-- A retired allowance can be consumed by reconciliation, banking, or a trade.
+-- Keep that reason beside the allowance row so reopening a compliance year can
+-- restore only the reconciliation consumption it is meant to undo.
+CREATE TABLE IF NOT EXISTS allowance_retirements (
+	allowance_id INTEGER PRIMARY KEY,
+	reason       TEXT NOT NULL,
+	quantity     INTEGER NOT NULL,
+	created_at   TEXT NOT NULL,
+	FOREIGN KEY (allowance_id) REFERENCES allowances(id)
+);
+
 CREATE TABLE IF NOT EXISTS ledger_entries (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
 	facility_id INTEGER NOT NULL,

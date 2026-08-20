@@ -68,7 +68,7 @@ func (s *Service) Retire(ctx context.Context, q store.DBTX, facilityID int64, ye
 	if need <= 0 {
 		return 0, nil
 	}
-	retired, err := store.RetireAvailableUpTo(ctx, q, facilityID, year, need)
+	retired, err := store.RetireAvailableUpToWithReason(ctx, q, facilityID, year, need, store.RetirementReconcile)
 	if err != nil {
 		return 0, err
 	}
@@ -135,7 +135,7 @@ func (s *Service) Bank(ctx context.Context, q store.DBTX, f *domain.Facility, fr
 	}
 	// Consume qty from fromYear available: create a status=banked record
 	// (origin=bank) with negative effect via retiring `qty` available.
-	if _, err := store.RetireAvailableUpTo(ctx, q, f.ID, fromYear, qty); err != nil {
+	if _, err := store.RetireAvailableUpToWithReason(ctx, q, f.ID, fromYear, qty, store.RetirementBank); err != nil {
 		return 0, 0, err
 	}
 	// Create banked allowance available in toYear.
@@ -296,7 +296,7 @@ func (s *Service) TradeSettle(ctx context.Context, q store.DBTX, buyer, seller *
 		return fmt.Errorf("%w: seller %d has %d want %d", domain.ErrInsufficientAllowance, seller.ID, avail, qty)
 	}
 	// Remove from seller (retire available), add to buyer (trade origin available).
-	if _, err := store.RetireAvailableUpTo(ctx, q, seller.ID, year, qty); err != nil {
+	if _, err := store.RetireAvailableUpToWithReason(ctx, q, seller.ID, year, qty, store.RetirementTrade); err != nil {
 		return err
 	}
 	if _, err := store.CreateAllowanceTx(ctx, q, &domain.Allowance{

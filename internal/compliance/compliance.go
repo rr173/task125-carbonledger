@@ -194,7 +194,7 @@ func (s *Service) Reconcile(ctx context.Context, facilityID int64, year int) (*R
 		availableBefore := cy.AvailableAllowance
 		em := cy.TotalEmission
 		// Retire up to emission tons.
-		retired, err := store.RetireAvailableUpTo(ctx, q, facilityID, year, em)
+		retired, err := store.RetireAvailableUpToWithReason(ctx, q, facilityID, year, em, store.RetirementReconcile)
 		if err != nil {
 			return err
 		}
@@ -487,7 +487,7 @@ func (s *Service) reconcileTx(ctx context.Context, q store.DBTX, facilityID int6
 	}
 	availableBefore := cy.AvailableAllowance
 	em := cy.TotalEmission
-	retired, err := store.RetireAvailableUpTo(ctx, q, facilityID, year, em)
+	retired, err := store.RetireAvailableUpToWithReason(ctx, q, facilityID, year, em, store.RetirementReconcile)
 	if err != nil {
 		return nil, err
 	}
