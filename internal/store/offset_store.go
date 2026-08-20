@@ -185,6 +185,23 @@ VALUES(?,?,?,?,?,?)`,
 	return id, nil
 }
 
+// CreateOffsetRetirementsTx persists one provenance row per credit vintage
+// consumed by a retirement request. The first inserted id is returned for API
+// compatibility while all rows remain available for audit and reconciliation.
+func CreateOffsetRetirementsTx(ctx context.Context, q DBTX, rows []domain.OffsetRetirement) (int64, error) {
+	var first int64
+	for i := range rows {
+		id, err := CreateOffsetRetirementTx(ctx, q, &rows[i])
+		if err != nil {
+			return 0, err
+		}
+		if first == 0 {
+			first = id
+		}
+	}
+	return first, nil
+}
+
 // ListOffsetRetirementsByFacilityYear returns retirements for a facility/year.
 func (s *Store) ListOffsetRetirementsByFacilityYear(ctx context.Context, facilityID int64, year int) ([]domain.OffsetRetirement, error) {
 	rs, err := s.db.QueryContext(ctx, `

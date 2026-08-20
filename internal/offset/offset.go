@@ -147,6 +147,7 @@ WHERE project_id = ? AND available > 0 ORDER BY vintage_year ASC, id ASC`, proje
 		}
 		remaining := qty
 		var totalRetired int64
+		parts := make([]domain.OffsetRetirement, 0, len(credits))
 		for _, c := range credits {
 			if remaining <= 0 {
 				break
@@ -157,15 +158,15 @@ WHERE project_id = ? AND available > 0 ORDER BY vintage_year ASC, id ASC`, proje
 			}
 			remaining -= applied
 			totalRetired += applied
+			if applied > 0 {
+				parts = append(parts, domain.OffsetRetirement{CreditID: c.id, FacilityID: facilityID, Year: int(year), Quantity: applied, Note: note})
+			}
 		}
 		if totalRetired < qty {
 			return fmt.Errorf("%w: project %d has no available credits", domain.ErrOffsetInsufficient, projectID)
 		}
 		retired = totalRetired
-		rid, err := store.CreateOffsetRetirementTx(ctx, q, &domain.OffsetRetirement{
-			CreditID: credits[0].id, // first credit's id as the ref
-			FacilityID: facilityID, Year: int(year), Quantity: totalRetired, Note: note,
-		})
+		rid, err := store.CreateOffsetRetirementsTx(ctx, q, parts)
 		if err != nil {
 			return err
 		}
