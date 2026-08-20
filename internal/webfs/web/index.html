@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>碳排放核算与配额交易引擎</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>碳排放核算与配额交易引擎</h1>
+  <p id="version">carbonledger v1</p>
+</header>
+<nav>
+  <button data-tab="facilities" class="active">设施</button>
+  <button data-tab="sources">排放源</button>
+  <button data-tab="activities">活动数据</button>
+  <button data-tab="compliance">合规年度</button>
+  <button data-tab="allowances">配额台账</button>
+  <button data-tab="trades">交易</button>
+  <button data-tab="offsets">抵消额度</button>
+  <button data-tab="report">合规报告</button>
+</nav>
+<main>
+  <section id="facilities" class="tab active">
+    <h2>注册设施</h2>
+    <form id="facility-form">
+      <input name="code" placeholder="设施代码" required>
+      <input name="name" placeholder="名称" required>
+      <select name="scheme"><option value="ets">ETS</option><option value="ccs">CCS</option><option value="vcs">VCS</option></select>
+      <input name="sector" placeholder="行业" value="power">
+      <input name="baseline_emission" type="number" value="10000" placeholder="基准排放(t)">
+      <select name="alloc_method"><option value="grandfather">祖父法</option><option value="baseline">基准法</option></select>
+      <button type="submit">注册</button>
+    </form>
+    <h3>设施列表</h3>
+    <table id="facility-table"><thead><tr><th>ID</th><th>代码</th><th>计划</th><th>配额合计</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section id="sources" class="tab">
+    <h2>排放源注册</h2>
+    <form id="source-form">
+      <input name="facility_id" type="number" placeholder="设施ID" required>
+      <select name="scope"><option value="1">范围1</option><option value="2">范围2</option><option value="3">范围3</option></select>
+      <select name="gas"><option value="co2">CO2</option><option value="ch4">CH4</option><option value="n2o">N2O</option><option value="sf6">SF6</option></select>
+      <input name="activity_unit" placeholder="活动单位" value="GJ">
+      <input name="emission_factor" type="number" value="1000" placeholder="排放因子">
+      <button type="submit">注册</button>
+    </form>
+  </section>
+  <section id="activities" class="tab">
+    <h2>录入活动数据</h2>
+    <form id="activity-form">
+      <input name="source_id" type="number" placeholder="排放源ID" required>
+      <input name="year" type="number" placeholder="年度" required>
+      <input name="activity_value" type="number" placeholder="活动量" required>
+      <button type="submit">录入</button>
+    </form>
+  </section>
+  <section id="compliance" class="tab">
+    <h2>合规年度操作</h2>
+    <form id="assess-form">
+      <input name="year" type="number" placeholder="年度" required>
+      <input name="facility_id" type="number" placeholder="设施ID" required>
+      <button type="button" data-op="assess">核算</button>
+      <button type="button" data-op="reconcile">清缴</button>
+      <button type="button" data-op="close">结账</button>
+      <button type="button" data-op="reopen">重开</button>
+    </form>
+    <h3>年度列表</h3>
+    <table id="year-table"><thead><tr><th>年度</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section id="allowances" class="tab">
+    <h2>配额操作</h2>
+    <form id="bank-form">
+      <input name="facility_id" type="number" placeholder="设施ID" required>
+      <input name="from_year" type="number" placeholder="来源年度" required>
+      <input name="to_year" type="number" placeholder="目标年度" required>
+      <input name="quantity" type="number" placeholder="数量" required>
+      <input name="prior_year_allocation" type="number" placeholder="上年分配量" value="0">
+      <button type="button" data-op="bank">结转</button>
+    </form>
+    <form id="borrow-form">
+      <input name="facility_id" type="number" placeholder="设施ID" required>
+      <input name="year" type="number" placeholder="年度" required>
+      <input name="quantity" type="number" placeholder="数量" required>
+      <button type="button" data-op="borrow">借用</button>
+    </form>
+  </section>
+  <section id="trades" class="tab">
+    <h2>设施间交易</h2>
+    <form id="trade-form">
+      <input name="buyer_facility_id" type="number" placeholder="买方ID" required>
+      <input name="seller_facility_id" type="number" placeholder="卖方ID" required>
+      <input name="year" type="number" placeholder="年度" required>
+      <input name="quantity" type="number" placeholder="数量" required>
+      <input name="price" type="number" placeholder="价格(分)" required>
+      <button type="submit">发起</button>
+    </form>
+  </section>
+  <section id="offsets" class="tab">
+    <h2>抵消额度</h2>
+    <form id="offset-form">
+      <input name="registry_code" placeholder="注册号" required>
+      <input name="name" placeholder="项目名" required>
+      <input name="vintage_year" type="number" placeholder="年份" required>
+      <button type="submit">注册项目</button>
+    </form>
+  </section>
+  <section id="report" class="tab">
+    <h2>合规报告</h2>
+    <form id="report-form">
+      <input name="year" type="number" placeholder="年度" required>
+      <button type="button" data-op="compliance">生成</button>
+    </form>
+    <table id="report-table"><thead><tr><th>设施</th><th>排放</th><th>配额</th><th>缺口</th><th>罚款</th><th>状态</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<pre id="log"></pre>
+<script src="app.js"></script>
+</body>
+</html>
