@@ -79,6 +79,13 @@ func (s *Service) Assess(ctx context.Context, facilityID int64, year int) (*Asse
 	}
 	var out *AssessResult
 	err := s.st.InTx(ctx, func(q store.DBTX) error {
+		locked, err := store.IsVerificationLockedTx(ctx, q, facilityID, year)
+		if err != nil {
+			return err
+		}
+		if locked {
+			return fmt.Errorf("%w: facility %d year %d is verified", domain.ErrAlreadyVerified, facilityID, year)
+		}
 		f, err := store.GetFacilityTx(ctx, q, facilityID)
 		if err != nil {
 			return err
@@ -408,6 +415,13 @@ func (s *Service) EmissionsTrend(ctx context.Context, fromYear, toYear int) ([]d
 // --- internal tx-bound variants (used by Reconcile/Close auto-steps) ---
 
 func (s *Service) assessTx(ctx context.Context, q store.DBTX, facilityID int64, year int) (*AssessResult, error) {
+	locked, err := store.IsVerificationLockedTx(ctx, q, facilityID, year)
+	if err != nil {
+		return nil, err
+	}
+	if locked {
+		return nil, fmt.Errorf("%w: facility %d year %d is verified", domain.ErrAlreadyVerified, facilityID, year)
+	}
 	f, err := store.GetFacilityTx(ctx, q, facilityID)
 	if err != nil {
 		return nil, err

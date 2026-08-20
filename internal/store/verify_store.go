@@ -109,6 +109,21 @@ func GetVerificationStatementTx(ctx context.Context, q DBTX, facilityID int64, y
 	return getVerificationStatement(ctx, q, facilityID, year)
 }
 
+// IsVerificationLockedTx reports whether a verified statement currently locks
+// the emission result for a facility/year.
+func IsVerificationLockedTx(ctx context.Context, q DBTX, facilityID int64, year int) (bool, error) {
+	var status string
+	err := q.QueryRowContext(ctx, `
+SELECT status FROM verification_statements WHERE facility_id = ? AND year = ?`, facilityID, year).Scan(&status)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("check verification lock: %w", err)
+	}
+	return domain.VerificationStatus(status).IsLocking(), nil
+}
+
 func getVerificationStatement(ctx context.Context, q DBTX, facilityID int64, year int) (*domain.VerificationStatement, error) {
 	var vs domain.VerificationStatement
 	var status string
