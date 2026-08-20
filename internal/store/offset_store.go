@@ -125,7 +125,7 @@ FROM offset_credits WHERE id = ?`, id).Scan(
 func (s *Store) ListOffsetCreditsByProject(ctx context.Context, projectID int64) ([]domain.OffsetCredit, error) {
 	rs, err := s.db.QueryContext(ctx, `
 SELECT id, project_id, vintage_year, quantity, retired, available, created_at
-FROM offset_credits WHERE project_id = ? ORDER BY vintage_year DESC`, projectID)
+FROM offset_credits WHERE project_id = ? ORDER BY vintage_year`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list offset credits: %w", err)
 	}

@@ -124,7 +124,7 @@ func (s *Service) RetireAgainstFacility(ctx context.Context, projectID, facility
 		// Pick credit vintages oldest-first until qty is satisfied.
 		rs, err := q.QueryContext(ctx, `
 SELECT id, available FROM offset_credits
-WHERE project_id = ? AND available > 0 ORDER BY vintage_year DESC, id DESC`, projectID)
+WHERE project_id = ? AND available > 0 ORDER BY vintage_year ASC, id ASC`, projectID)
 		if err != nil {
 			return fmt.Errorf("list credits: %w", err)
 		}
