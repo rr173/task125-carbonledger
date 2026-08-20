@@ -55,6 +55,15 @@ func (s *Service) Create(ctx context.Context, buyerID, sellerID int64, year int,
 		if buyer.Scheme != seller.Scheme {
 			return domain.ErrCrossSchemeTrade
 		}
+		for _, facilityID := range []int64{buyerID, sellerID} {
+			closed, err := store.IsYearClosedTx(ctx, q, facilityID, year)
+			if err != nil {
+				return err
+			}
+			if closed {
+				return fmt.Errorf("%w: facility %d year %d", domain.ErrYearClosed, facilityID, year)
+			}
+		}
 		id, err = store.CreateTradeTx(ctx, q, &domain.Trade{
 			BuyerFacilityID: buyerID, SellerFacilityID: sellerID, Year: year,
 			Quantity: qty, Price: price, Status: domain.TradePending,

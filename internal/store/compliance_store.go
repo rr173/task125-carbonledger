@@ -131,6 +131,16 @@ WHERE facility_id = ? AND year > ? AND status IN (?, ?)`,
 	return n > 0, nil
 }
 
+// IsYearClosedTx reports whether a facility/year is terminal inside the
+// caller's transaction.
+func IsYearClosedTx(ctx context.Context, q DBTX, facilityID int64, year int) (bool, error) {
+	cy, err := GetComplianceYearTx(ctx, q, facilityID, year)
+	if err != nil {
+		return false, err
+	}
+	return cy != nil && cy.Status.IsClosed(), nil
+}
+
 // ListComplianceReport returns the compliance report rows for a year.
 func (s *Store) ListComplianceReport(ctx context.Context, year int) ([]domain.ComplianceReportRow, error) {
 	rs, err := s.db.QueryContext(ctx, `
