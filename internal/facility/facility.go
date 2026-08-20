@@ -112,7 +112,7 @@ func (s *Service) RecordActivity(ctx context.Context, sourceID int64, year int, 
 			return err
 		}
 		rec = &domain.ActivityRecord{
-			SourceID: sourceID, FacilityID: sourceID, Year: year,
+			SourceID: sourceID, FacilityID: src.FacilityID, Year: year,
 			ActivityValue: activityValue, ComputedEmission: co2e,
 		}
 		_, err = store.UpsertActivityTx(ctx, q, rec)

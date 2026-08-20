@@ -20,7 +20,7 @@ ON CONFLICT(source_id, year) DO UPDATE SET
   activity_value = excluded.activity_value,
   computed_emission = excluded.computed_emission,
   recorded_at = excluded.recorded_at`,
-		a.SourceID, a.SourceID, a.Year, a.ActivityValue, a.ComputedEmission, nowStamp())
+		a.SourceID, a.FacilityID, a.Year, a.ActivityValue, a.ComputedEmission, nowStamp())
 	if err != nil {
 		return 0, fmt.Errorf("upsert activity: %w", err)
 	}
@@ -37,7 +37,7 @@ ON CONFLICT(source_id, year) DO UPDATE SET
   activity_value = excluded.activity_value,
   computed_emission = excluded.computed_emission,
   recorded_at = excluded.recorded_at`,
-		a.SourceID, a.SourceID, a.Year, a.ActivityValue, a.ComputedEmission, nowStamp())
+		a.SourceID, a.FacilityID, a.Year, a.ActivityValue, a.ComputedEmission, nowStamp())
 	if err != nil {
 		return 0, fmt.Errorf("upsert activity: %w", err)
 	}
