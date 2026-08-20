@@ -368,10 +368,8 @@ func (s *Service) Reopen(ctx context.Context, facilityID int64, year int) error 
 		if later {
 			return fmt.Errorf("%w: facility %d year %d (later year closed)", domain.ErrYearReopenBlocked, facilityID, year)
 		}
-		if false {
-			if err := store.RestoreRetiredAllocationsTx(ctx, q, facilityID, year); err != nil {
-				return err
-			}
+		if err := store.RestoreRetiredAllocationsTx(ctx, q, facilityID, year); err != nil {
+			return err
 		}
 		available, err := store.SumAvailableAllowance(ctx, q, facilityID, year)
 		if err != nil {

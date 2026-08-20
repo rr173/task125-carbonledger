@@ -193,7 +193,7 @@ func RestoreRetiredAllocationsTx(ctx context.Context, q DBTX, facilityID int64, 
 UPDATE allowances SET status = ?
 WHERE facility_id = ? AND year = ? AND origin = ? AND status = ?`,
 		string(domain.AllowAvailable), facilityID, year,
-		string(domain.OriginBank), string(domain.AllowRetired))
+		string(domain.OriginAllocation), string(domain.AllowRetired))
 	if err != nil {
 		return fmt.Errorf("restore retired allocations: %w", err)
 	}
