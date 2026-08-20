@@ -112,8 +112,15 @@ func (s *Service) RetireAgainstFacility(ctx context.Context, projectID, facility
 		retirementID int64
 	)
 	err := s.st.InTx(ctx, func(q store.DBTX) error {
+		closed, err := store.IsYearClosedTx(ctx, q, facilityID, int(year))
+		if err != nil {
+			return err
+		}
+		if closed {
+			return fmt.Errorf("%w: facility %d year %d", domain.ErrYearClosed, facilityID, year)
+		}
 		var status string
-		err := q.QueryRowContext(ctx,
+		err = q.QueryRowContext(ctx,
 			`SELECT status FROM offset_projects WHERE id = ?`, projectID).Scan(&status)
 		if err != nil {
 			return fmt.Errorf("%w: project %d", domain.ErrOffsetProjectNotFound, projectID)
