@@ -10,6 +10,7 @@ import (
 
 	"task125-carbonledger/internal/domain"
 	"task125-carbonledger/internal/emission"
+	"task125-carbonledger/internal/scheme"
 	"task125-carbonledger/internal/store"
 )
 
@@ -27,6 +28,9 @@ func (s *Service) Store() *store.Store { return s.st }
 // Create registers a facility, validating scheme and allocation method.
 func (s *Service) Create(ctx context.Context, f *domain.Facility) (int64, error) {
 	if err := validateNewFacility(f); err != nil {
+		return 0, err
+	}
+	if err := scheme.ValidateFacility(f); err != nil {
 		return 0, err
 	}
 	return s.st.CreateFacility(ctx, f)

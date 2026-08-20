@@ -167,3 +167,20 @@ func (s *Service) EnsureSchemeConsistent(f *domain.Facility) error {
 	}
 	return nil
 }
+
+// ValidateFacility enforces scheme-owned invariants at every registration
+// boundary, including callers that do not pass through the HTTP defaults
+// handler.
+func ValidateFacility(f *domain.Facility) error {
+	var want string
+	switch f.Scheme {
+	case domain.SchemeETS, domain.SchemeCCS, domain.SchemeVCS:
+		want = "AR5"
+	default:
+		return fmt.Errorf("%w: scheme %s", domain.ErrInvalidScheme, f.Scheme)
+	}
+	if f.GWPVersion != want {
+		return fmt.Errorf("%w: facility %s declares %s, scheme mandates %s", domain.ErrGWPVersionMismatch, f.Code, f.GWPVersion, want)
+	}
+	return nil
+}
