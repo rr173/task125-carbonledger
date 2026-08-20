@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "PingFang SC", system-ui, sans-serif; background: #f5f7fa; color: #1f2937; }
+header { background: #064e3b; color: #ecfdf5; padding: 1rem 2rem; }
+header h1 { margin: 0; font-size: 1.4rem; }
+header p { margin: .2rem 0 0; font-size: .8rem; opacity: .8; }
+nav { background: #065f46; display: flex; flex-wrap: wrap; padding: 0 1rem; }
+nav button { background: transparent; border: 0; color: #d1fae5; padding: .8rem 1rem; cursor: pointer; font-size: .9rem; }
+nav button.active { background: #f5f7fa; color: #064e3b; font-weight: 600; }
+nav button:hover { background: #047857; }
+main { max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; }
+.tab { display: none; background: #fff; border-radius: 8px; padding: 1.2rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tab.active { display: block; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+input, select { padding: .5rem; border: 1px solid #d1d5db; border-radius: 4px; font-size: .9rem; }
+button { background: #059669; color: #fff; border: 0; border-radius: 4px; padding: .5rem 1rem; cursor: pointer; font-size: .9rem; }
+button:hover { background: #047857; }
+button[data-op] { background: #0e7490; }
+button[data-op]:hover { background: #155e75; }
+table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; font-size: .85rem; }
+th { background: #f9fafb; }
+#log { max-width: 980px; margin: 1rem auto; padding: 0 1rem; font-size: .8rem; color: #6b7280; white-space: pre-wrap; }
